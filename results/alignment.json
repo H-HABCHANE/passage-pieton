@@ -1,0 +1,24 @@
+{
+  "captions": [
+    "piéton vers gauche feu rouge",
+    "piéton vers gauche feu vert",
+    "piéton vers droite feu rouge",
+    "piéton vers droite feu vert"
+  ],
+  "validation_accuracy": [
+    0.9296875,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ]
+}

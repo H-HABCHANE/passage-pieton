@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passage piéton · Prédiction sous occlusion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f5;color:#142d3f;font:16px/1.45 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:26px auto 50px}
+header,.heading,.row,.toolbar,.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #c8d6d9;padding:0 0 15px}
+.brand,small,th{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;font-weight:750}
+.brand{display:flex;gap:12px;align-items:center}
+.zebra{border-radius:4px;width:35px;height:29px;background:repeating-linear-gradient(110deg,#00756d 0 5px,transparent 5px 8px)}
+h1{font-size:clamp(25px,3vw,37px);letter-spacing:-1.3px;line-height:1.12;margin:25px 0 9px}
+h2{font-size:19px;margin:0 0 12px;letter-spacing:-.3px}
+p{margin:4px 0 12px} .muted,footer{color:#546976;font-size:14px}
+small{color:#007165}.toolbar{margin:20px 0 14px}
+button,select{cursor:pointer;color:inherit;background:white;border:1px solid #c3d3d5;border-radius:8px;font:inherit;font-weight:600;font-size:14px;padding:8px 13px}
+button[aria-pressed=true],button.dark{background:#12354c;color:white;border-color:#12354c}
+button:hover,select:hover{outline:2px solid #41bcab}
+.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:1fr 1.12fr;gap:16px}
+.card{background:white;border:1px solid #dde5e6;border-radius:16px;padding:22px;min-width:0}
+.darkbox{background:#102e40;color:#eff8f8;display:flex;flex-direction:column;justify-content:space-between}
+.darkbox small{color:#84daca}
+.view{display:grid;grid-template-columns:1fr 148px;align-items:center;gap:15px;margin-top:12px}
+canvas{width:100%;display:block;border-radius:9px;image-rendering:pixelated}
+.values b{display:block;color:white;margin-bottom:12px;font-size:16px}
+.values span{font-size:13px;color:#b9d1db}
+.strip{display:flex;gap:5px;margin:16px 0 8px}
+.strip button{flex:1;padding:2px;border-radius:6px;min-width:0;border:2px solid transparent;background:transparent}
+.strip img{display:block;width:100%;border-radius:3px}
+.strip button[aria-pressed=true]{border:2px solid #72ebd1}
+.foot{font-size:13px;gap:8px;color:#c1d9e3}
+.foot button{color:white;background:#235069;border:none}
+.info{background:#f0f7f6;color:#195850;font-size:14px;padding:11px 15px;border-radius:9px}
+.bar{margin:14px 0}.bar .row{font-size:14.5px}
+.bar b{font-variant-numeric:tabular-nums}
+.track{height:9px;background:#e8eeee;border-radius:6px;margin-top:6px;position:relative}
+.track:after{content:'';position:absolute;left:50%;top:-2px;height:13px;width:1px;background:#344856}
+.track i{display:block;background:#668698;height:100%;border-radius:5px}
+.bar:nth-child(n+4) i{background:#008276}
+.truth{border-top:1px solid #dfe5e7;padding-top:14px;margin-top:19px;display:flex;align-items:center;gap:15px;min-height:84px}
+.truth img{width:78px;border-radius:7px;image-rendering:pixelated}
+.summary{margin:16px 0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:8px 10px;border-bottom:1px solid #e0e9eb;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{color:#4a626c;letter-spacing:1px}
+tr:last-child td{border:none}
+td.best{color:#006d61;font-weight:800}
+details{margin-top:15px}summary{cursor:pointer;font-weight:700;font-size:14px}
+details p{font-size:14px;max-width:85ch;margin-top:9px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.view{grid-template-columns:minmax(0,300px) 1fr}.card{padding:16px}}
+@media(max-width:470px){.view{grid-template-columns:1fr 112px;gap:10px}.values b{font-size:13px;margin-bottom:5px}.values span{font-size:12px}.bar .row{font-size:13px}.group b{width:100%}.foot{font-size:12px}button,select{padding:7px 10px}}
+</style>
+<main>
+<header><div class="brand"><div class="zebra"></div>Passage piéton</div><small>Simulation · Hicham Habchane</small></header>
+<h1>Le piéton va-t-il traverser dans la seconde qui suit&nbsp;?</h1>
+<p class="muted">Masquez les dernières images avec le bus. Comparez les cinq prédictions pour une même trajectoire, puis révélez la suite.</p>
+<div class="toolbar">
+<div class="group"><label for="scene"><b>Scène de test</b></label><select id="scene"></select><button id="next">Suivante →</button></div>
+<div class="group" id="masks"><b>Occlusion finale</b><button data-k="0">Aucune</button><button data-k="2">0,4 s</button><button data-k="4">0,8 s</button></div>
+</div>
+<section class="layout">
+<article class="card darkbox">
+<div class="row"><small>Observation · YOLOv8n</small><span id="time"></span></div>
+<div class="view"><canvas width="512" height="512" id="image" aria-label="Scène avec boîte de détection"></canvas><div class="values" id="values"></div></div>
+<div>
+<div class="strip" id="strip"></div>
+<div class="foot"><button id="play">▶ Rejouer</button><span>8 images · 5 images/s</span><span id="seen"></span></div>
+</div>
+</article>
+<article class="card">
+<h2>Probabilité de traversée</h2>
+<p class="muted">Les scores utilisent la fenêtre complète. Le trait marque le seuil de 50&nbsp;%.</p>
+<div id="bars"></div>
+<div class="info" id="compare"></div>
+<div class="truth" id="truth"></div>
+</article>
+</section>
+<section class="card summary">
+<div class="row"><h2>Résultats sur les <span id="n"></span> trajectoires de test</h2><small id="level"></small></div>
+<div class="scroll"><table><thead><tr><th>Modèle</th><th>AUC-ROC ↑</th><th>AP ↑</th><th>F1 ↑</th><th>Rappel ↑</th><th>Brier ↓</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<details><summary>Comment lire les résultats</summary>
+<p>Les deux premiers modèles ne reçoivent que la dernière image. Les deux suivants estiment la vitesse et la distance au bord du trottoir depuis les détections visibles. Le dernier regroupe les relations entre le piéton, le bord et le feu, puis mémorise leur évolution avec un réseau récurrent GRU.</p>
+<p>Le texte vient d’un petit modèle entraîné à choisir parmi quatre descriptions de la orientation du piéton et du feu. Quand la détection manque, les deux indices sont ignorés. Un modèle limité à une image entièrement masquée peut attribuer le même score à toutes les scènes.</p>
+<p>L’AUC-ROC mesure le classement des cas positifs et négatifs (0,5 pour un score constant). AP désigne la précision moyenne. Le rappel mesure la part des traversées retrouvées. Le F1 combine précision et rappel. Le score de Brier mesure l’erreur quadratique des probabilités. Les intervalles de confiance appariés figurent dans summary.json.</p>
+</details></section>
+<footer>Scènes 0 à 23 affichées dans l’ordre du jeu de test. Prédictions précalculées, sans connexion. Données synthétiques, caméra fixe, une personne par scène. La simulation ne valide aucun usage routier.</footer>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const labels={instant:'Image seule',instant_texte:'Image + texte',historique:'Historique des positions',historique_texte:'Historique + texte',graphe_gru:'Graphe temporel + GRU'};
+const fmt=(x,n=1)=>Number(x).toFixed(n).replace('.',',');
+let k=4,t=7,timer=null,revealed=false;
+const scene=()=>data.scenes[Number($('scene').value)];
+data.scenes.forEach((s,i)=>$('scene').add(new Option(String(i).padStart(2,'0'),i)));
+$('scene').selectedIndex=16;
+$('n').textContent=data.n;
+const idx=j=>j>=8-k?8:j;
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Rejouer'}
+function draw(j){
+ t=j;
+ const s=scene(), o=s.obs[idx(t)], hit=o[4]>=data.threshold;
+ $('time').textContent=t==7?'Instant de prédiction':'t = '+fmt((t-7)/5)+' s';
+ const canvas=$('image'),ctx=canvas.getContext('2d'),img=new Image();
+ img.onload=()=>{
+   if(s!=scene()||t!=j||img.src!=s.images[idx(j)])return;
+   ctx.imageSmoothingEnabled=false;ctx.drawImage(img,0,0,512,512);
+   if(hit){ctx.strokeStyle='#52ffca';ctx.lineWidth=4;ctx.strokeRect(o[0]*4,o[1]*4,(o[2]-o[0])*4,(o[3]-o[1])*4)}
+ };
+ img.src=s.images[idx(t)];
+ const v=[['Détection',hit?'Piéton':'Aucune'],['Distance au bord',hit?fmt(82-(o[0]+o[2])/2)+' px':'—'],['Orientation',hit?(o[5]>=.5?'Droite':'Gauche'):'—'],['Feu lu',hit?(o[6]>=.5?'Vert':'Rouge'):'—']];
+ $('values').innerHTML=v.map(([a,b])=>'<span>'+a+'</span><b>'+b+'</b>').join('');
+ [...$('strip').children].forEach((el,i)=>el.setAttribute('aria-pressed',j==i));
+}
+function outcome(){
+ const s=scene();
+ $('truth').innerHTML=revealed?'<img alt="Scène une seconde plus tard" src="'+s.images[9]+'"><div><small>Observation à +1 s</small><br><b>'+(s.label?'Le piéton a atteint la chaussée.':'Le piéton est resté sur le trottoir.')+'</b></div>':'<button class="dark" id="reveal">Voir la suite à +1 s →</button>';
+ if(!revealed)$('reveal').onclick=()=>{revealed=true;outcome()};
+}
+function render(){
+ stop();
+ const s=scene(),p=s.prob[k];
+ document.querySelectorAll('[data-k]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.k===k));
+ $('strip').replaceChildren();
+ for(let j=0;j<8;j++){
+   let el=document.createElement('button');el.innerHTML='<img alt="Image '+(j+1)+'" src="'+s.images[idx(j)]+'">';
+   el.onclick=()=>{stop();draw(j)};$('strip').append(el);
+ }
+ $('seen').textContent=Array.from({length:8},(_,j)=>s.obs[idx(j)][4]>=data.threshold).filter(Boolean).length+'/8 détections';
+ draw(7);
+ $('bars').innerHTML=Object.entries(labels).map(([m,l])=>'<div class="bar"><div class="row">'+l+'<b>'+fmt(100*p[m])+' %</b></div><div class="track"><i style="width:'+100*p[m]+'%"></i></div></div>').join('');
+ const d=100*(p.historique_texte-p.instant_texte);
+ $('compare').textContent='Avec le même modèle image-texte, ajouter l’historique modifie le score de '+(d>0?'+':'')+fmt(d)+' points sur cette scène.';
+ outcome();
+ $('level').textContent=k?'Occlusion de '+fmt(k/5)+' s':'Sans masque';
+ const rows=data.metrics.filter(r=>+r.masked_frames==k);
+ $('metrics').innerHTML=rows.map(r=>'<tr><td>'+labels[r.model]+'</td>'+['auc','ap','f1','recall','brier'].map(c=>{
+ const best=(c==='brier'?Math.min:Math.max)(...rows.map(a=>+a[c]));
+ return '<td class="'+(best===+r[c]?'best':'')+'">'+fmt(r[c],3)+'</td>'}).join('')+'</tr>').join('');
+}
+$('scene').onchange=()=>{revealed=false;render()};
+$('next').onclick=()=>{$('scene').selectedIndex=($('scene').selectedIndex+1)%data.scenes.length;$('scene').onchange()};
+document.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{k=+el.dataset.k;render()});
+$('play').onclick=()=>{
+ if(timer){stop();return}
+ draw(0);$('play').textContent='Ⅱ Pause';
+ timer=setInterval(()=>{draw(t+1);if(t===7)stop()},320);
+};
+render();
+</script>
+</html>
