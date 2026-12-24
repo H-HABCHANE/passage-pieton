@@ -1,0 +1,117 @@
+{
+  "prefix_rows": 2000,
+  "people": 93,
+  "source": "https://raw.githubusercontent.com/crowdbotp/OpenTraj/master/datasets/ETH/seq_eth/obsmat.txt",
+  "sha256": "57af954595714845f8606751e6250fed3fd30807497f2b3cc04cef5243df0e21",
+  "weights": "7825e178d69e0729e9ed3ce63617a96c1e494dafc93240ab1b33bb1bc62dc811",
+  "rows": [
+    {
+      "dataset": "simulation",
+      "hidden": 0,
+      "n": 384,
+      "positives": 200,
+      "auc": 0.8957880434782609,
+      "brier": 0.12866107338137436,
+      "fp": 32,
+      "fn": 32,
+      "baseline_errors": 69,
+      "direction_errors": 154
+    },
+    {
+      "dataset": "simulation",
+      "hidden": 2,
+      "n": 384,
+      "positives": 200,
+      "auc": 0.891358695652174,
+      "brier": 0.1311058625984263,
+      "fp": 36,
+      "fn": 34,
+      "baseline_errors": 70,
+      "direction_errors": 156
+    },
+    {
+      "dataset": "simulation",
+      "hidden": 4,
+      "n": 384,
+      "positives": 200,
+      "auc": 0.8857880434782608,
+      "brier": 0.1349181192727879,
+      "fp": 36,
+      "fn": 36,
+      "baseline_errors": 67,
+      "direction_errors": 154
+    },
+    {
+      "dataset": "eth",
+      "hidden": 0,
+      "n": 61,
+      "positives": 22,
+      "auc": 1.0,
+      "brier": 5.320347699288481e-05,
+      "fp": 0,
+      "fn": 0,
+      "baseline_errors": 0,
+      "direction_errors": 0
+    },
+    {
+      "dataset": "eth",
+      "hidden": 2,
+      "n": 61,
+      "positives": 22,
+      "auc": 1.0,
+      "brier": 5.049324930565394e-05,
+      "fp": 0,
+      "fn": 0,
+      "baseline_errors": 0,
+      "direction_errors": 0
+    },
+    {
+      "dataset": "eth",
+      "hidden": 4,
+      "n": 61,
+      "positives": 22,
+      "auc": 1.0,
+      "brier": 0.012050140076173412,
+      "fp": 0,
+      "fn": 1,
+      "baseline_errors": 1,
+      "direction_errors": 0
+    },
+    {
+      "dataset": "eth_shift",
+      "hidden": 0,
+      "n": 61,
+      "positives": 16,
+      "auc": 0.9986111111111111,
+      "brier": 0.11804492015229376,
+      "fp": 0,
+      "fn": 11,
+      "baseline_errors": 2,
+      "direction_errors": 6
+    },
+    {
+      "dataset": "eth_shift",
+      "hidden": 2,
+      "n": 61,
+      "positives": 16,
+      "auc": 0.9958333333333333,
+      "brier": 0.11886794519649911,
+      "fp": 0,
+      "fn": 11,
+      "baseline_errors": 4,
+      "direction_errors": 6
+    },
+    {
+      "dataset": "eth_shift",
+      "hidden": 4,
+      "n": 61,
+      "positives": 16,
+      "auc": 0.9847222222222222,
+      "brier": 0.1153480789319253,
+      "fp": 0,
+      "fn": 10,
+      "baseline_errors": 4,
+      "direction_errors": 6
+    }
+  ]
+}

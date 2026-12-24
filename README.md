@@ -1,6 +1,54 @@
-# Passage piéton · Prédiction de traversée sous occlusion
+# Passage piéton · Prédiction de franchissement sous occlusion
 
-Un piéton disparaît derrière un bus. Que peut-on encore déduire de sa trajectoire, de son orientation et de la couleur du feu ?
+[English](README.en.md) · [Démo autonome](demo.html) · [Résultats détaillés](results/transfer.md) · [Mire A4](docs/mire.svg)
+
+Un piéton disparaît derrière un bus. Son mouvement permet-il encore de prévoir s’il atteindra une ligne dans la seconde suivante ?
+
+Sur **384 scènes simulées**, cinq modèles comparent la position, le contexte visuel et la mémoire temporelle. Une deuxième expérience applique le modèle de position, sans réentraînement, à **61 trajectoires annotées** du jeu ETH. L’application Streamlit permet aussi d’étudier ses propres clips filmés avec une caméra fixe.
+
+## Résultat principal
+
+À 6 m, le seul sens de marche sépare les 22 franchissements des 39 autres trajectoires. Une AUC de 1 sur cet échantillon dit donc peu de choses sur la qualité du modèle. En décalant la ligne virtuelle à 7 m, on obtient une AUC de 0,999, mais le modèle ne retrouve que **5 des 16 franchissements** au seuil de 50 % sans masque. L’extrapolation à vitesse constante fait seulement deux erreurs au total.
+
+![Nombre d’erreurs du modèle de position et de l’extrapolation à vitesse constante à la ligne virtuelle de 7 mètres](results/transfer.png)
+
+Les deux lignes portent sur les mêmes personnes. La deuxième ligne constitue un test exploratoire hors de la plage de distances d’entraînement. Les trajectoires proviennent des [annotations ETH Walking Pedestrians diffusées par OpenTraj](https://github.com/crowdbotp/OpenTraj/tree/master/datasets/ETH/seq_eth). Ces mesures évaluent le mouvement à partir de positions connues. Elles ne mesurent ni la détection sur les vidéos d’origine ni l’intention de traverser une rue.
+
+## Essayer le projet
+
+**Sans installation**, télécharger [demo.html](demo.html), l’ouvrir dans un navigateur et choisir une durée de masque. Le lien « Étude ETH » affiche les passages retrouvés et les erreurs. Les scores sont précalculés.
+
+**Pour analyser une vidéo**, depuis la racine du dépôt sous Linux avec Python 3.14 et Make, utiliser les commandes suivantes. L’installation sert uniquement à préparer un nouvel environnement.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+make app
+```
+
+Ouvrir l’adresse locale affichée par Streamlit. Le serveur écoute sur la machine locale. Le clip de démonstration et les vues de mire synthétiques sont disponibles sans caméra.
+
+1. **Calibrer la caméra** permet d’imprimer la [mire](docs/mire.svg) en A4 paysage à taille réelle. Mesurer une case, garder la mire plane et conserver zoom, mise au point et résolution. Importer des photos ou utiliser la webcam. Varier les inclinaisons, les distances et la position dans le champ. Il faut au moins huit vues distinctes avec les 9 × 6 coins internes visibles. Observer les erreurs par vue et exporter le profil JSON. Le profil de démonstration est réservé au test.
+2. **Analyser un clip** accepte une vidéo à cadence constante de 5 à 240 images/s, de 100 Mo maximum. Filmer une personne volontaire marchant de profil dans un espace dégagé, avec une caméra immobile. Garder la première image sans personne puis une marche entièrement visible pendant au moins 2,6 secondes à partir de l’instant choisi. Importer le profil JSON de la même caméra pour corriger la distorsion, si disponible. Une différence de résolution bloque la correction.
+3. **Vérifier la mesure** en plaçant la ligne verticale et en choisissant le sens. Inspecter les huit cadres turquoise. Le changement de fond extrait une silhouette par image. Une ombre, un passant supplémentaire ou une caméra mobile peuvent invalider la mesure. L’échelle rapproche la hauteur médiane des quatre premières silhouettes de 47 pixels. Elle ne mesure pas une distance physique.
+4. **Annoter** les cinq images suivantes avant de consulter les scores. Le centre doit atteindre la ligne au moins une fois dans le sens choisi. Écarter les cas incertains et consigner les clips rejetés séparément. Les trois masques retirent les dernières positions après la segmentation. Ils ne simulent pas la détection sous une véritable occlusion.
+5. **Mes essais** compare les résultats par masque à la simulation. Une AUC nécessite les deux classes. Conserver un fichier indépendant par essai et séparer les participants ou les sessions avant de régler le seuil. Deux extractions d’un même tournage ne sont pas indépendantes. Si le fichier est identique, la nouvelle mesure remplace la précédente. Le CSV conserve les seuils, le sens, la ligne, le début et les empreintes du fichier et du profil. Exporter le CSV avant de fermer la session. Il ne contient aucune image.
+
+Les vidéos passent par un dossier temporaire supprimé après décodage. Les images en mémoire restent dans la session. Le dossier `local/` est ignoré par Git pour les captures et profils personnels. La validation matérielle et les essais sur des séquences routières brutes restent à réaliser.
+
+## Reproduire les mesures
+
+| Commande | Fonction |
+|---|---|
+| `make tests example` | Tests Python et inférence sur une scène de contrôle |
+| `node tests/demo.cjs` | Vérification des interactions de la page autonome avec un DOM simulé |
+| `make eth` | Téléchargement des annotations publiques, vérification de leur empreinte, calcul du rapport et reconstruction de la démo |
+| `make report` | Même calcul hors ligne après mise en cache de la source dans `.cache/eth.txt` |
+| `make app` | Application locale Streamlit |
+
+Le [protocole détaillé](README.en.md#trajectory-protocol) explique la sélection, l’interpolation, le changement d’échelle et les deux références. Les [mesures JSON](results/transfer.json) conservent les empreintes des données numériques et des coefficients. Le rapport ETH part des positions de référence dans les deux domaines. Le tableau ci-dessous part de détections YOLO sur les dessins, d’où les petits écarts de score.
+
+## Expérience initiale sur images simulées
 
 **Expérience sur données synthétiques.** Le modèle reçoit huit images à 5 Hz. Il prédit si le centre du piéton atteindra le bord de la chaussée au cours des cinq images suivantes. Cet événement observable sert d'indicateur de traversée. L'expérience ne mesure aucune intention psychologique.
 
@@ -8,7 +56,7 @@ Un piéton disparaît derrière un bus. Que peut-on encore déduire de sa trajec
 
 ![Séquence simulée et comparaison des modèles sur les deux scénarios](results/ablation.png)
 
-## Ce que montre l'expérience
+### Ce que montre l’expérience
 
 Les 384 trajectoires de test, dont 200 traversées, sont évaluées chacune trois fois. Une même scène conserve sa trajectoire et sa cible quand la durée d'occultation change. Les 1 152 prédictions par méthode correspondent donc à **384 cas indépendants**.
 
@@ -26,7 +74,7 @@ Les 384 trajectoires de test, dont 200 traversées, sont évaluées chacune troi
 
 Les intervalles sont les percentiles 2,5 et 97,5 de 2 000 rééchantillonnages appariés des scènes de test, modèles fixés. Ils ne mesurent ni la variabilité liée au réentraînement ni l'incertitude d'un transfert sur route. Les résultats sont arrondis indépendamment des écarts.
 
-## Protocole reproductible
+### Protocole reproductible
 
 1. **Scènes.** Une caméra fixe de 128 × 128 pixels cadre un trottoir, un feu et un passage piéton. À l'instant de décision, la distance au bord vaut entre 5 et 18 pixels. La vitesse observée, l'accélération, les apparences et le bruit futur varient. Un bus opaque masque les 0, 2 ou 4 dernières images. Le bus est un masque fixe pendant cette période. Le simulateur place la limite à x = 82 pixels.
 2. **Cible.** Au pas suivant, le piéton passe de sa vitesse actuelle à une vitesse future bruitée. Celle-ci dépend de la vitesse observée, de la couleur du feu et de l'orientation. Le paramètre context=0 du [simulateur](scenes.py) retire les deux derniers effets tout en conservant les mêmes tirages et le même passé. La cible vaut 1 dès qu'une position future atteint la limite dans la seconde.
@@ -57,7 +105,7 @@ python3 predict.py --scene 5 --masque 4
 | `make full` | Recalcul intégral, y compris les poids de YOLO et du double encodeur |
 | `node tests/demo.cjs` | Contrôle des interactions de la démo dans un DOM simulé |
 
-Les commandes d'entraînement remplacent les sorties correspondantes. Les tests vérifient notamment l'absence de fuite du futur, les masques, la gestion des détections manquantes, le calcul des intervalles et la reproduction d'une prédiction à partir des poids. Sur une autre machine, de légères variations numériques sont possibles. La commande `python3 predict.py --dossier chemin` accepte huit PNG consécutifs de la même caméra simulée, rangés par nom.
+Les commandes d'entraînement remplacent les sorties correspondantes. Après réentraînement, relancer `make report` pour actualiser le comparatif de trajectoires. Les tests vérifient notamment l'absence de fuite du futur, les masques, la gestion des détections manquantes, le calcul des intervalles et la reproduction d'une prédiction à partir des poids. Sur une autre machine, de légères variations numériques sont possibles. La commande `python3 predict.py --dossier chemin` accepte huit PNG consécutifs de la même caméra simulée, rangés par nom.
 
 ### Données d'audit
 
@@ -67,6 +115,6 @@ Les commandes d'entraînement remplacent les sorties correspondantes. Les tests 
 
 ## Limites et prolongement
 
-L'objectif est de tester une méthode de comparaison contrôlée sur des dessins. Il n'y a ici ni vidéos routières réelles, ni occlusions partielles progressives, ni mouvement de caméra, ni validation de sécurité. Une extension sur vidéos annotées demanderait de séparer les vidéos avant de créer les fenêtres, d'estimer la géométrie de la scène, de suivre les identités et de comparer la classification directe d'attributs à un modèle vision-langage préentraîné. Il faudrait analyser le rappel selon le niveau d'occlusion et le délai avant traversée.
+L'objectif est de tester une méthode de comparaison contrôlée sur des dessins. Cette expérience graphique ne comporte ni occlusions partielles progressives ni mouvement de caméra. Elle ne valide aucun usage de sécurité. Une extension sur vidéos annotées demanderait de séparer les vidéos avant de créer les fenêtres, d'estimer la géométrie de la scène, de suivre les identités et de comparer la classification directe d'attributs à un modèle vision-langage préentraîné. Il faudrait analyser le rappel selon le niveau d'occlusion et le délai avant traversée.
 
 Prototype réalisé avec l'aide d'un assistant IA. Le détecteur utilise Ultralytics YOLOv8n. La notice de cette dépendance figure dans [THIRD_PARTY](THIRD_PARTY/Ultralytics-LICENSE.txt).

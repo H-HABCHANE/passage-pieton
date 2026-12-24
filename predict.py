@@ -15,15 +15,19 @@ from observe import THRESHOLD, Perception
 from scenes import OCC, SIZE, N, frame, sample
 
 
+def linear_score(g, mode, cfg):
+    """Use exactly the same scaler and weights for video and simulation."""
+    from scipy.special import expit
+
+    features = (pool(g, *LINEAR[mode]) - cfg["mean"]) / cfg["scale"]
+    return expit(features @ cfg["weights"] + cfg["bias"])
+
+
 @torch.inference_mode()
 def score(obs):
     g = relations(obs)
     params = json.loads((ROOT / "models/linear.json").read_text())
-    output = {}
-    for mode, cfg in params.items():
-        features = (pool(g, *LINEAR[mode]) - cfg["mean"]) / cfg["scale"]
-        logits = features @ cfg["weights"] + cfg["bias"]
-        output[mode] = 1 / (1 + np.exp(-logits))
+    output = {mode: linear_score(g, mode, cfg) for mode, cfg in params.items()}
     predictions = []
     for seed in [11, 29, 47]:
         model = TemporalGraph().eval()
