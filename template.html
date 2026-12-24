@@ -54,9 +54,21 @@ details{margin-top:15px}summary{cursor:pointer;font-weight:700;font-size:14px}
 details p{font-size:14px;max-width:85ch;margin-top:9px}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.view{grid-template-columns:minmax(0,300px) 1fr}.card{padding:16px}}
 @media(max-width:470px){.view{grid-template-columns:1fr 112px;gap:10px}.values b{font-size:13px;margin-bottom:5px}.values span{font-size:12px}.bar .row{font-size:13px}.group b{width:100%}.foot{font-size:12px}button,select{padding:7px 10px}}
+a{color:inherit;text-underline-offset:4px}
+#terrain{scroll-margin:20px}
+.field-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.field-grid article{padding:16px;background:#f3f6f7;border-radius:10px}
+.field-grid article:last-child{background:#fff3e7}
+.field-grid strong{display:block;font-size:30px;letter-spacing:-1px;margin:6px 0}
+.field-grid p{font-size:14px;margin:4px 0}
+.field-grid label{display:block;font-weight:700;font-size:13px}
+.field-meter{margin:8px 0;height:7px;border-radius:12px;background:#dfe6e7}
+.field-meter i{display:block;background:#00756d;height:100%;border-radius:12px}
+.field-grid article:last-child i{background:#bc5b17}
+@media(max-width:680px){.field-grid{grid-template-columns:1fr}}
 </style>
 <main>
-<header><div class="brand"><div class="zebra"></div>Passage piéton</div><small>Simulation · Hicham Habchane</small></header>
+<header><div class="brand"><div class="zebra"></div>Passage piéton</div><small><a href="#terrain">Étude ETH ↓</a>　 Hicham Habchane</small></header>
 <h1>Le piéton va-t-il traverser dans la seconde qui suit&nbsp;?</h1>
 <p class="muted">Masquez les dernières images avec le bus. Comparez les cinq prédictions pour une même trajectoire, puis révélez la suite.</p>
 <div class="toolbar">
@@ -85,9 +97,20 @@ details p{font-size:14px;max-width:85ch;margin-top:9px}
 <div class="scroll"><table><thead><tr><th>Modèle</th><th>AUC-ROC ↑</th><th>AP ↑</th><th>F1 ↑</th><th>Rappel ↑</th><th>Brier ↓</th></tr></thead><tbody id="metrics"></tbody></table></div>
 <details><summary>Comment lire les résultats</summary>
 <p>Les deux premiers modèles ne reçoivent que la dernière image. Les deux suivants estiment la vitesse et la distance au bord du trottoir depuis les détections visibles. Le dernier regroupe les relations entre le piéton, le bord et le feu, puis mémorise leur évolution avec un réseau récurrent GRU.</p>
-<p>Le texte vient d’un petit modèle entraîné à choisir parmi quatre descriptions de la orientation du piéton et du feu. Quand la détection manque, les deux indices sont ignorés. Un modèle limité à une image entièrement masquée peut attribuer le même score à toutes les scènes.</p>
+<p>Le texte vient d’un petit modèle entraîné à choisir parmi quatre descriptions de l’orientation du piéton et du feu. Quand la détection manque, les deux indices sont ignorés. Un modèle limité à une image entièrement masquée peut attribuer le même score à toutes les scènes.</p>
 <p>L’AUC-ROC mesure le classement des cas positifs et négatifs (0,5 pour un score constant). AP désigne la précision moyenne. Le rappel mesure la part des traversées retrouvées. Le F1 combine précision et rappel. Le score de Brier mesure l’erreur quadratique des probabilités. Les intervalles de confiance appariés figurent dans summary.json.</p>
 </details></section>
+<section id="terrain" class="card summary">
+<div class="row"><h2>Du simulateur aux trajectoires filmées à Zurich</h2>
+<div class="group" aria-label="Masque de fin de trajectoire"><b>Masque</b>
+<button data-k="0">Aucun</button><button data-k="2">0,4 s</button><button data-k="4">0,8 s</button></div></div>
+<p class="muted">Le même modèle reçoit les positions de référence, sans détecteur. Les deux lignes virtuelles portent sur les mêmes 61 personnes du jeu ETH. Les barres indiquent la part des passages retrouvés au seuil de 50 %.</p>
+<div id="field" class="field-grid" aria-live="polite"></div>
+<div class="info" id="finding"></div>
+<details><summary>Que peut-on conclure de cet essai ?</summary>
+<p>À 6 m, le sens de marche suffit à séparer les deux classes. Pour la seconde analyse, on conserve le même instant et on déplace la ligne à 7 m, au-delà des distances vues à l’entraînement. Un bon classement des scores peut coexister avec beaucoup de franchissements manqués.</p>
+<p>On utilise les 2 000 premières annotations <a href="https://github.com/crowdbotp/OpenTraj/tree/master/datasets/ETH/seq_eth">ETH Walking Pedestrians</a>, une fenêtre par personne éligible. Les coupures sont artificielles. Cet essai ne mesure ni les performances du détecteur sur vidéo réelle, ni l’intention de traverser une rue.</p></details>
+</section>
 <footer>Scènes 0 à 23 affichées dans l’ordre du jeu de test. Prédictions précalculées, sans connexion. Données synthétiques, caméra fixe, une personne par scène. La simulation ne valide aucun usage routier.</footer>
 </main>
 <script>
@@ -122,7 +145,22 @@ function outcome(){
  $('truth').innerHTML=revealed?'<img alt="Scène une seconde plus tard" src="'+s.images[9]+'"><div><small>Observation à +1 s</small><br><b>'+(s.label?'Le piéton a atteint la chaussée.':'Le piéton est resté sur le trottoir.')+'</b></div>':'<button class="dark" id="reveal">Voir la suite à +1 s →</button>';
  if(!revealed)$('reveal').onclick=()=>{revealed=true;outcome()};
 }
+function compareField(){
+ const rows=data.transfer.filter(r=>r.hidden===k);
+ const names=['Simulation · 384 scènes','ETH · ligne à 6 m','ETH · ligne à 7 m'];
+ $('field').innerHTML=rows.map((r,i)=>{
+   const hits=r.positives-r.fn;
+   return '<article><small>'+names[i]+'</small><strong>'+hits+' / '+r.positives+'</strong>'+
+     '<label>Franchissements retrouvés</label><div class="field-meter"><i style="width:'+
+     (hits/r.positives*100)+'%"></i></div><p>'+r.fp+' faux positifs · '+r.fn+' faux négatifs</p>'+
+     '<p>AUC '+fmt(r.auc,3)+' · Brier '+fmt(r.brier,4)+'</p></article>';
+ }).join('');
+ const r=rows[2];
+ $('finding').textContent='À 7 m, le modèle fait '+(r.fp+r.fn)+' erreurs sur '+r.n+
+ ' essais, contre '+r.baseline_errors+' pour une simple extrapolation à vitesse constante.';
+}
 function render(){
+ compareField();
  stop();
  const s=scene(),p=s.prob[k];
  document.querySelectorAll('[data-k]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.k===k));

@@ -36,6 +36,8 @@ for(let i=0;i<24;i++){
     for(let j=0;j<7;j++)tick();
     check.equal(elements.time.textContent,"Instant de prédiction");
     check.equal(elements.metrics.innerHTML.match(/<tr>/g).length,5);
+    check.equal(elements.field.innerHTML.match(/<article>/g).length,3);
+    check.ok(elements.finding.textContent.includes(mask.dataset.k===4?'10 erreurs':'11 erreurs'));
     check.ok(!elements.bars.innerHTML.includes("NaN"));
   }
   elements.reveal.onclick();

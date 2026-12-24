@@ -1,4 +1,4 @@
-PYTHON ?= python3
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 export OMP_NUM_THREADS=3
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=3
@@ -26,3 +26,15 @@ tests:
 	$(PYTHON) -m pytest -q
 example:
 	$(PYTHON) predict.py --scene 5 --masque 4
+
+.PHONY: app report eth
+app:
+	$(PYTHON) -m streamlit run app.py
+report:
+	$(PYTHON) transfer.py --source .cache/eth.txt
+	$(PYTHON) report_plot.py
+	$(MAKE) demo
+eth:
+	$(PYTHON) transfer.py --download
+	$(PYTHON) report_plot.py
+	$(MAKE) demo

@@ -24,6 +24,7 @@ def export():
     rows = list(csv.DictReader((results / "predictions.csv").read_text().splitlines()))
     metrics = list(csv.DictReader((results / "metrics.csv").read_text().splitlines()))
     data = {"scenes": [], "threshold": THRESHOLD, "metrics": metrics, "n": len(obs)}
+    data["transfer"] = json.loads((results / "transfer.json").read_text())["rows"]
     for i in range(24):
         s = sample(i, SPLITS["test"][0])
         proba = {
